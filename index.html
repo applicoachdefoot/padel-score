@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="fr" data-skin="sun">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Padel Score</title>
+<meta name="claude:search" content="Tableau de score de padel plein écran pour téléphone, piloté par deux boutons Bluetooth (un par équipe) ou à l'écran. Compte points, jeux et sets avec avantages, point en or ou star point, tie-break et super tie-break, annonces vocales en français. Inclut un mode tournoi : poules, élimination directe, championnat, américano et mexicano avec classements.">
+<meta name="theme-color" content="#0b3fa8">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#0a0a0a;--mut:#555;--pan:#eef1f5;--line:#cfd6df;--acc:#0b3fa8;--ok:#0a8a3a;--bad:#d11a1a;color-scheme:light}
+:root[data-skin=night]{--bg:#000;--ink:#fff;--mut:#aab;--pan:#15181e;--line:#2c323c;--acc:#5b8cff;--ok:#2ed06e;--bad:#ff5a5a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:2px solid var(--ink);background:var(--bg);border-radius:10px;padding:6px 14px;font-weight:700;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.ghost{border-color:var(--line)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+select,input,textarea{min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 10px;font-size:16px;width:100%}
+input[type=color]{padding:2px;width:56px}
+input[type=checkbox]{width:24px;min-height:24px;height:24px}
+h2{font:800 30px/1.05 "Barlow Condensed",sans-serif;margin:18px 0 10px}
+h3{font:800 22px/1.1 "Barlow Condensed",sans-serif;margin:18px 0 8px}
+#nav{position:sticky;top:0;z-index:5;display:flex;gap:6px;align-items:center;padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top));background:var(--acc);overflow-x:auto}
+#nav button{border:0;background:transparent;color:#fff;opacity:.75;min-height:40px;padding:4px 10px;flex:none}
+#nav button.on{opacity:1;background:rgba(255,255,255,.2)}
+#btDots{margin-left:auto;display:flex;gap:6px;color:#fff;font-weight:700;font-size:14px;flex:none}
+#btDots span{display:inline-flex;align-items:center;gap:4px}
+#btDots i{width:12px;height:12px;border-radius:50%;background:#999;display:inline-block}
+#btDots i.on{background:#3df57a}
+.view{display:none}.view.on{display:block}
+.wrap{max-width:900px;margin:0 auto;padding:8px 14px 80px}
+/* scoreboard */
+#v-match.on{display:flex;flex-direction:column;height:calc(100dvh - 52px)}
+#board{flex:1;display:grid;grid-template-rows:1fr auto 1fr;min-height:0}
+.team{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;align-items:stretch;gap:0;border-bottom:1px solid var(--line);cursor:pointer;user-select:none;min-height:0}
+.tbar{background:var(--c)}
+.tinfo{padding:6px 10px;display:flex;flex-direction:column;justify-content:center;gap:2px;overflow:hidden}
+.tname{font:800 clamp(24px,7vmin,64px)/1 "Barlow Condensed",sans-serif;color:var(--c);display:flex;align-items:center;gap:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root[data-skin=sun] .tname{filter:brightness(.8)}
+.ball{width:clamp(16px,4.2vmin,34px);height:clamp(16px,4.2vmin,34px);border-radius:50%;background:#d7f205;border:3px solid #111;flex:none;visibility:hidden}
+.team.srv .ball{visibility:visible}
+.tpl{font-size:clamp(14px,3.4vmin,26px);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tpl b{color:var(--ink);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px}
+.tsets{display:flex;gap:6px;font:800 clamp(20px,5vmin,40px)/1 "Barlow Condensed",sans-serif;color:var(--mut)}
+.tsets span.w{color:var(--ink)}
+.tsets sup{font-size:.5em}
+.tg,.tp{display:flex;align-items:center;justify-content:center;font:800 1px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;padding:0 2vmin}
+.tg{font-size:min(15vw,24vh);background:var(--pan);min-width:1.1em;border-left:1px solid var(--line)}
+.tp{font-size:min(31vw,34vh);min-width:1.55em;background:var(--ink);color:var(--bg)}
+.tp.sm{font-size:min(23vw,28vh)}
+:root[data-skin=night] .tp{background:#1b2230;color:#fff}
+#mid{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 12px;min-height:44px;background:var(--pan);font:800 clamp(20px,5vmin,40px)/1 "Barlow Condensed",sans-serif;border-bottom:1px solid var(--line)}
+#status.flash{background:#ffd400;color:#000;padding:2px 10px;border-radius:8px}
+#clock{color:var(--mut);font-variant-numeric:tabular-nums}
+#clock.over{color:var(--bad)}
+#ctl{display:grid;grid-template-columns:1.3fr 1fr 1fr 1.3fr;gap:6px;padding:6px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+#ctl button{min-height:52px;font-size:16px;padding:4px 6px}#ctl .pa,#ctl .pb{font-size:18px}
+#ctl .pa,#ctl .pb{color:#fff;border:0}
+#endbox{position:fixed;inset:auto 10px 80px 10px;z-index:8;background:var(--bg);border:3px solid var(--ink);border-radius:16px;padding:14px;box-shadow:0 10px 40px rgba(0,0,0,.35);max-width:560px;margin:0 auto}
+#endbox h3{margin-top:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px 14px}
+label.f{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:15px}
+label.c{display:flex;gap:10px;align-items:center;font-weight:600;min-height:44px}
+.card{background:var(--pan);border-radius:14px;padding:12px 14px;margin:10px 0}
+.hint{color:var(--mut);font-size:14px}
+.teamcard{border-left:10px solid var(--c);}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:center}
+th:nth-child(2),td:nth-child(2){text-align:left}
+.scroll{overflow-x:auto}
+.mlist .m{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.m .who{font-weight:700}
+.m .res{font:800 20px "Barlow Condensed",sans-serif}
+.m .w{text-decoration:underline;text-decoration-thickness:3px}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:20px;background:var(--line)}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;z-index:20;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:15;display:flex;align-items:center;justify-content:center;padding:14px}
+#modal[hidden]{display:none}
+#modal>div{background:var(--bg);border-radius:16px;padding:16px;max-width:520px;width:100%;max-height:90vh;overflow:auto}
+.devs .d{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border-radius:12px;background:var(--pan);margin:8px 0}
+.dot{width:16px;height:16px;border-radius:50%;background:#999}.dot.on{background:var(--ok)}
+.log{font:13px/1.4 ui-monospace,monospace;background:var(--pan);border-radius:10px;padding:8px;max-height:220px;overflow:auto;white-space:pre-wrap}
+#lastPress{font:800 40px/1 "Barlow Condensed",sans-serif;padding:12px;text-align:center;border-radius:12px;background:var(--pan)}
+.big{font-size:20px;min-height:56px}
+@media (orientation:landscape) and (max-height:520px){#nav{padding:2px 6px}#nav button{min-height:34px}#v-match.on{height:calc(100dvh - 40px)}#ctl button{min-height:44px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<nav id="nav">
+  <button data-v="match">Match</button>
+  <button data-v="setup">Réglages</button>
+  <button data-v="bt">Boutons</button>
+  <button data-v="tour">Tournoi</button>
+  <div id="btDots"></div>
+</nav>
+
+<section id="v-match" class="view">
+  <div id="board">
+    <div class="team" id="t0"></div>
+    <div id="mid"><span id="status"></span><span id="clock"></span></div>
+    <div class="team" id="t1"></div>
+  </div>
+  <div id="ctl">
+    <button class="pa" id="pA">+1 A</button>
+    <button id="undo">Annuler</button>
+    <button id="say">Annonce</button>
+    <button class="pb" id="pB">+1 B</button>
+  </div>
+  <div id="endbox" hidden></div>
+</section>
+
+<section id="v-setup" class="view"><div class="wrap">
+  <h2>Nouveau match</h2>
+  <div class="card">
+    <div class="grid2">
+      <label class="f">Préréglage<select id="preset"></select></label>
+      <div class="row" style="align-items:end"><button class="ghost" id="savePreset">Enregistrer ce format</button><button class="ghost" id="delPreset">Supprimer</button></div>
+    </div>
+  </div>
+  <h3>Format</h3>
+  <div class="grid2" id="fmtFields"></div>
+  <h3>Équipes</h3>
+  <div class="grid2" id="teamFields"></div>
+  <p class="hint">Le premier joueur nommé de chaque équipe est celui qui sert en premier.</p>
+  <div class="row" style="margin:16px 0"><button class="pri big" id="startMatch">Commencer le match</button><button class="ghost" id="swapTeams">Inverser A / B</button></div>
+  <h3>Sons et affichage</h3>
+  <div class="grid2" id="prefFields"></div>
+  <h3>Actions des boutons Bluetooth</h3>
+  <div class="grid2" id="mapFields"></div>
+  <p class="hint">Clavier : A ou ← = point A, B ou → = point B, Retour arrière = annuler, Espace = annonce.</p>
+</div></section>
+
+<section id="v-bt" class="view"><div class="wrap">
+  <h2>Boutons Bluetooth</h2>
+  <p id="btSupport" class="hint"></p>
+  <div class="row">
+    <button class="pri big" id="btAdd">Ajouter un bouton</button>
+    <button class="big" id="btIdent">Identifier A / B</button>
+    <button class="ghost" id="btSwap">Inverser A / B</button>
+  </div>
+  <label class="c"><input type="checkbox" id="btAll"> Afficher tous les appareils Bluetooth (si le bouton n'apparaît pas)</label>
+  <div id="btPrompt"></div>
+  <div class="devs" id="btList"></div>
+  <h3>Test</h3>
+  <div id="lastPress">Appuie sur un bouton…</div>
+  <h3>Journal</h3>
+  <div class="log" id="btLog"></div>
+  <p class="hint">Les boutons envoient F3-C2-F3-01 (appui court), -02 (double) et -04 (long). Si un code différent apparaît dans le journal, note-le.</p>
+</div></section>
+
+<section id="v-tour" class="view"><div class="wrap" id="tourRoot"></div></section>
+
+<div id="modal" hidden></div>
+<div id="toast"></div>
+
+<script>
+//#ENGINE
+const FMT_KEYS=['type','sets','games','margin2','tbPts','deuce','starAdv','final','superPts','timeLimit','totalPts'];
+const PRESETS=[
+ {name:'Tournoi FIP 2026 (star point)',f:{type:'tennis',sets:3,games:6,margin2:1,tbPts:7,deuce:'star',starAdv:2,final:'normal',superPts:10,timeLimit:0,totalPts:24}},
+ {name:'Classique (avantages)',f:{type:'tennis',sets:3,games:6,margin2:1,tbPts:7,deuce:'adv',starAdv:2,final:'normal',superPts:10,timeLimit:0,totalPts:24}},
+ {name:'Loisir (point en or + super tie-break)',f:{type:'tennis',sets:3,games:6,margin2:1,tbPts:7,deuce:'golden',starAdv:2,final:'super',superPts:10,timeLimit:0,totalPts:24}},
+ {name:'Rapide 1 set',f:{type:'tennis',sets:1,games:6,margin2:1,tbPts:7,deuce:'golden',starAdv:2,final:'normal',superPts:10,timeLimit:0,totalPts:24}},
+ {name:'Express 4 jeux',f:{type:'tennis',sets:1,games:4,margin2:1,tbPts:7,deuce:'golden',starAdv:2,final:'normal',superPts:10,timeLimit:0,totalPts:24}},
+ {name:'Super tie-break seul',f:{type:'tennis',sets:1,games:6,margin2:1,tbPts:7,deuce:'golden',starAdv:2,final:'super',superPts:10,timeLimit:0,totalPts:24}},
+ {name:'Américano 24 points',f:{type:'points',sets:1,games:6,margin2:1,tbPts:7,deuce:'golden',starAdv:2,final:'normal',superPts:10,timeLimit:0,totalPts:24}}
+];
+function goldenActive(c,s){return c.deuce==='golden'||(c.deuce==='star'&&s.deuce>c.starAdv)}
+function newState(c){
+  const s={sets:[],g:[0,0],p:[0,0],setsWon:[0,0],tb:false,superTb:false,deuce:0,server:+c.firstServer||0,tbFirst:0,svc:[0,0],winner:null,timeUp:false,decider:false,events:[],lastW:null,won:[0,0]};
+  s.svc[s.server]=1;
+  maybeSuper(c,s);
+  return s;
+}
+function maybeSuper(c,s){
+  if(c.type!=='tennis'||c.final!=='super')return;
+  const need=Math.ceil(c.sets/2);
+  if(s.setsWon[0]===need-1&&s.setsWon[1]===need-1){s.tb=true;s.superTb=true;s.tbFirst=s.server;s.events.push('supertb')}
+}
+function switchServer(s){s.server=1-s.server;s.svc[s.server]++}
+function replay(c,hist){
+  const s=newState(c);
+  for(const e of hist){s.events=[];step(c,s,e)}
+  return s;
+}
+function step(c,s,e){
+  if(s.winner!=null)return;
+  if(e==='T'){if(!s.timeUp){s.timeUp=true;s.events.push('timeup');checkTimeEnd(c,s)}return}
+  const w=e==='A'?0:1,l=1-w;
+  s.lastW=w;s.won[w]++;
+  if(s.decider){s.p[w]++;s.winner=w;s.events.push('match');return}
+  if(c.type==='points'){
+    s.p[w]++;const n=s.p[0]+s.p[1];
+    if(c.totalPts&&n>=c.totalPts){s.winner=s.p[0]===s.p[1]?-1:(s.p[0]>s.p[1]?0:1);s.events.push('match');return}
+    s.events.push('point');
+    if(n%4===0){switchServer(s);s.events.push('serve')}
+    return;
+  }
+  if(s.tb){
+    s.p[w]++;
+    const tgt=s.superTb?c.superPts:c.tbPts;
+    if(s.p[w]>=tgt&&s.p[w]-s.p[l]>=2){
+      const tbs=[...s.p],sup=s.superTb;
+      s.g[w]++;
+      s.server=1-s.tbFirst;s.svc[s.server]++;
+      endSet(c,s,w,tbs,sup);return;
+    }
+    const n=s.p[0]+s.p[1];
+    s.events.push('point');
+    if(n%2===1)switchServer(s);
+    if(n%6===0)s.events.push('side');
+    return;
+  }
+  if(s.p[0]===s.p[1]&&s.p[0]>=3&&goldenActive(c,s)){winGame(c,s,w);return}
+  s.p[w]++;
+  if(s.p[w]>=4&&s.p[w]-s.p[l]>=2){winGame(c,s,w);return}
+  if(s.p[w]===s.p[l]&&s.p[w]>=3){s.p=[3,3];s.deuce++;s.events.push(goldenActive(c,s)?'golden':'deuce')}
+  else s.events.push(s.p[w]>=4?'adv':'point');
+}
+function winGame(c,s,w){
+  const l=1-w,G=c.games;
+  s.g[w]++;s.p=[0,0];s.deuce=0;
+  switchServer(s);
+  const setWon=c.margin2?(s.g[w]>=G&&s.g[w]-s.g[l]>=2):s.g[w]>=G;
+  if(setWon){endSet(c,s,w,null,false);return}
+  s.events.push('game');
+  if(c.tbPts&&s.g[0]===G&&s.g[1]===G){s.tb=true;s.tbFirst=s.server;s.events.push('tbstart')}
+  if((s.g[0]+s.g[1])%2===1)s.events.push('side');
+  checkTimeEnd(c,s);
+}
+function endSet(c,s,w,tbs,sup){
+  s.setsWon[w]++;
+  s.sets.push({g:[...s.g],tb:tbs,sup:!!sup});
+  const odd=(s.g[0]+s.g[1])%2===1;
+  s.g=[0,0];s.p=[0,0];s.tb=false;s.superTb=false;s.deuce=0;
+  const need=Math.ceil(c.sets/2);
+  if(s.setsWon[w]>=need){s.winner=w;s.events.push('match');return}
+  s.events.push('set');
+  if(odd)s.events.push('side');
+  maybeSuper(c,s);
+  checkTimeEnd(c,s);
+}
+function checkTimeEnd(c,s){
+  if(!s.timeUp||s.winner!=null||s.decider)return;
+  if(c.type==='points'){s.winner=s.p[0]===s.p[1]?-1:(s.p[0]>s.p[1]?0:1);s.events.push('match');return}
+  if(s.tb||s.p[0]+s.p[1]>0)return;
+  let d=s.setsWon[0]-s.setsWon[1];
+  if(!d)d=s.g[0]-s.g[1];
+  if(d){s.winner=d>0?0:1;s.events.push('match')}
+  else{s.decider=true;s.events.push('decider')}
+}
+function resOf(c,s){
+  if(c.type==='points')return{pts:[...s.p],winner:s.winner,txt:s.p[0]+'-'+s.p[1]};
+  const sets=s.sets.map(x=>x.g.slice());
+  let txt=s.sets.map(x=>x.sup?`[${x.tb[0]}-${x.tb[1]}]`:`${x.g[0]}-${x.g[1]}`+(x.tb?`(${Math.min(...x.tb)})`:'')).join(' ');
+  if(s.g[0]+s.g[1]>0){sets.push(s.g.slice());txt+=` ${s.g[0]}-${s.g[1]}*`}
+  if(s.decider)txt+=' (pt déc.)';
+  return{sets,winner:s.winner,txt:txt.trim()};
+}
+//#END
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const load=(k,d)=>{try{const v=localStorage.getItem('padel_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem('padel_'+k,JSON.stringify(v))}catch(e){}};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+const DEF={...PRESETS[0].f,firstServer:0,
+  teams:[{name:'Bleus',color:'#1462ff',p:['Joueur 1','Joueur 2']},{name:'Rouges',color:'#e3120b',p:['Joueur 3','Joueur 4']}],
+  voice:1,callScore:1,sideCalls:1,beep:1,rate:1.05,skin:'sun',tap:1,map:{1:'point',2:'announce',4:'undo'}};
+let cfg=Object.assign(clone(DEF),load('cfg',{}));
+let cur=load('cur',null);
+let S=null;
+let view='setup';
+
+/* ---------- toast / modal ---------- */
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+function modal(html,bind){const m=$('modal');m.innerHTML='<div>'+html+'</div>';m.hidden=false;bind&&bind(m);}
+function closeModal(){$('modal').hidden=true;$('modal').innerHTML=''}
+function confirmBox(msg,ok){modal(`<p style="font-weight:700;font-size:18px">${esc(msg)}</p><div class="row"><button class="pri" id="cOk">Oui</button><button id="cNo">Non</button></div>`,m=>{$('cOk').onclick=()=>{closeModal();ok()};$('cNo').onclick=closeModal})}
+
+/* ---------- audio ---------- */
+let AC;
+function beep(seq){if(!cfg.beep)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume();let t=AC.currentTime+.02;for(const[f,d]of seq){const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d);t+=d+.08}}catch(e){}}
+let frVoice=null;
+function pickVoice(){try{const v=speechSynthesis.getVoices();frVoice=v.find(x=>/^fr(-|_)FR/i.test(x.lang))||v.find(x=>/^fr/i.test(x.lang))||null}catch(e){}}
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
+function say(txt){if(!cfg.voice||!txt)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='fr-FR';if(frVoice)u.voice=frVoice;u.rate=+cfg.rate||1;speechSynthesis.speak(u)}catch(e){}}
+
+/* ---------- match ---------- */
+const NUM=['zéro','quinze','trente','quarante'];
+const nm=i=>cur.cfg.teams[i].name;
+const jeux=n=>n>1?'jeux':'jeu';
+function pointsPhrase(){
+  const c=cur.cfg,s=S,[a,b]=s.p;
+  if(c.type==='points')return a===b?`${a} partout`:`${nm(a>b?0:1)} ${Math.max(a,b)}, ${nm(a>b?1:0)} ${Math.min(a,b)}`;
+  if(s.tb)return a===b?`${a} partout`:`${nm(a>b?0:1)} ${Math.max(a,b)} à ${Math.min(a,b)}`;
+  if(a>=3&&b>=3){if(a===b)return goldenActive(c,s)?(c.deuce==='star'?'Égalité. Star point !':'Égalité. Point décisif !'):'Égalité';return `Avantage ${nm(a>b?0:1)}`}
+  if(!a&&!b)return '';
+  const sv=s.server,r=1-sv;
+  return s.p[sv]===s.p[r]?`${NUM[s.p[sv]]} partout`:`${NUM[s.p[sv]]} ${NUM[s.p[r]]}`;
+}
+function gamesPhrase(){const[a,b]=S.g;if(a===b)return `${a} ${jeux(a)} partout`;const w=a>b?0:1;return `${nm(w)} mène ${Math.max(a,b)} ${jeux(Math.max(a,b))} à ${Math.min(a,b)}`}
+function setsPhrase(){const[a,b]=S.setsWon;if(a===b)return `${a} set${a>1?'s':''} partout`;const w=a>b?0:1;return `${nm(w)} mène ${Math.max(a,b)} set${Math.max(a,b)>1?'s':''} à ${Math.min(a,b)}`}
+function summaryTxt(){
+  const c=cur.cfg,s=S;
+  if(c.type==='points')return `${s.p[0]} à ${s.p[1]}`;
+  return s.sets.map(x=>x.sup?`${x.tb[0]} ${x.tb[1]}`:`${x.g[0]} ${x.g[1]}`).join(', ');
+}
+function fullAnnounce(){
+  if(!S)return;const c=cur.cfg;const parts=[];
+  if(S.winner!=null){parts.push(S.winner===-1?'Match nul.':`Victoire ${nm(S.winner)}.`,summaryTxt());say(parts.join(' '));return}
+  if(c.type==='points'){parts.push(pointsPhrase()||'zéro partout')}
+  else{
+    if(c.sets>1)parts.push(setsPhrase()+'.');
+    if(S.superTb)parts.push('Super tie-break.');else{parts.push(gamesPhrase()+'.');if(S.tb)parts.push('Tie-break.')}
+    parts.push((pointsPhrase()||'zéro partout')+'.');
+  }
+  parts.push(`Service ${nm(S.server)}, ${serverPlayer(S.server)}.`);
+  say(parts.join(' '));
+}
+function serverPlayer(t){const p=cur.cfg.teams[t].p;return p[(Math.max(1,S.svc[t])-1)%2]||''}
+function feedback(ev,w,undo){
+  if(undo){beep([[330,.35]]);if(cfg.voice)say('Annulé. '+(pointsPhrase()||''));return}
+  beep(w===0?[[1046,.13]]:[[784,.12],[784,.12]]);
+  const c=cur.cfg,parts=[],has=k=>ev.includes(k);
+  if(has('timeup'))parts.push('Temps écoulé.'+(S.winner==null&&!S.decider?' On termine le jeu en cours.':''));
+  if(has('match')){parts.push(S.winner===-1?'Fin du match, égalité.':(c.type==='points'?`Fin du match, victoire ${nm(S.winner)}.`:`Jeu, set et match, ${nm(S.winner)} !`));parts.push(summaryTxt())}
+  else if(has('set')){parts.push(`Jeu et set, ${nm(w)}.`);parts.push(setsPhrase()+'.')}
+  else if(has('game')){parts.push(`Jeu ${nm(w)}.`);parts.push(gamesPhrase()+'.')}
+  if(has('tbstart'))parts.push('Tie-break.');
+  if(has('supertb'))parts.push('Super tie-break.');
+  if(has('decider'))parts.push('Égalité : point décisif pour le match !');
+  if(has('side')&&cfg.sideCalls){parts.push('Changement de côté.');flash('CHANGEMENT DE CÔTÉ')}
+  if(!['game','set','match','timeup'].some(has)&&cfg.callScore)parts.push(pointsPhrase());
+  if(has('serve')&&cfg.callScore)parts.push(`Service ${nm(S.server)}.`);
+  say(parts.join(' '));
+  if(has('match'))beep([[523,.15],[659,.15],[784,.15],[1046,.35]]);
+}
+let flashUntil=0,flashTxt='';
+function flash(t){flashTxt=t;flashUntil=Date.now()+7000;renderMid()}
+function recompute(){S=cur?replay(cur.cfg,cur.hist):null}
+function persist(){save('cur',cur)}
+function point(t){
+  if(!cur){toast('Aucun match : configure-le dans Réglages');return}
+  if(S.winner!=null){toast('Match terminé');return}
+  if(!cur.start)cur.start=Date.now();
+  cur.hist.push(t?'B':'A');recompute();persist();render();feedback(S.events,t,false);wake();
+}
+function undo(){
+  if(!cur)return;let i=cur.hist.length-1;while(i>=0&&cur.hist[i]==='T')i--;
+  if(i<0){toast('Rien à annuler');return}
+  cur.hist.splice(i,1);recompute();persist();render();feedback([],null,true);
+}
+function startMatch(c,tref){
+  cur={cfg:clone(c),hist:[],start:null,tref:tref||null};
+  recompute();persist();go('match');render();
+  say(`Nouveau match. ${nm(0)} contre ${nm(1)}. Service ${nm(S.server)}.`);
+}
+
+/* ---------- render scoreboard ---------- */
+function ptLabel(i){
+  const c=cur.cfg,s=S,a=s.p[i],b=s.p[1-i];
+  if(c.type==='points'||s.tb)return String(a);
+  if(a>=3&&b>=3){if(a===b)return '40';return a>b?'AV':'40'}
+  return ['0','15','30','40'][a];
+}
+function render(){
+  const has=!!cur;
+  if(!has){['t0','t1'].forEach(id=>$(id).innerHTML='');$('status').textContent='Aucun match en cours';$('clock').textContent='';$('endbox').hidden=true;return}
+  const c=cur.cfg,s=S;
+  [0,1].forEach(i=>{
+    const T=c.teams[i],el=$('t'+i);el.style.setProperty('--c',T.color);
+    el.classList.toggle('srv',s.winner==null&&s.server===i);
+    const sp=serverPlayer(i),srv=s.server===i&&s.winner==null;
+    const pl=T.p.filter(Boolean).map(n=>srv&&n===sp?`<b>${esc(n)}</b>`:esc(n)).join(' · ');
+    const sets=c.type==='tennis'?s.sets.map(x=>{const me=x.sup?x.tb[i]:x.g[i],op=x.sup?x.tb[1-i]:x.g[1-i];return `<span class="${me>op?'w':''}">${me}${x.tb&&!x.sup?`<sup>${x.tb[i]}</sup>`:''}</span>`}).join(''):'';
+    const lbl=ptLabel(i);
+    el.innerHTML=`<div class="tbar"></div><div class="tinfo"><div class="tname"><span style="overflow:hidden;text-overflow:ellipsis">${esc(T.name)}</span><i class="ball"></i></div><div class="tpl">${pl}</div><div class="tsets">${sets}${c.type==='tennis'&&c.sets>1?`<span>sets ${s.setsWon[i]}</span>`:''}</div></div>`+
+      (c.type==='tennis'?`<div class="tg">${s.superTb?'–':s.g[i]}</div>`:'')+`<div class="tp${lbl.length>2?' sm':''}">${lbl}</div>`;
+  });
+  $('pA').style.background=c.teams[0].color;$('pB').style.background=c.teams[1].color;
+  $('pA').textContent='+1 '+c.teams[0].name.slice(0,10);$('pB').textContent='+1 '+c.teams[1].name.slice(0,10);
+  renderMid();renderEnd();
+}
+function statusTxt(){
+  const c=cur.cfg,s=S;
+  if(s.winner!=null)return s.winner===-1?'Match nul':'Victoire '+nm(s.winner);
+  if(s.decider)return 'Point décisif (temps)';
+  if(c.type==='points')return `Match en ${c.totalPts} points`;
+  if(s.superTb)return 'Super tie-break';
+  if(s.tb)return 'Tie-break';
+  if(s.p[0]>=3&&s.p[1]>=3&&s.p[0]===s.p[1]){
+    if(goldenActive(c,s))return c.deuce==='star'?'★ Star point':'Point décisif';
+    return c.deuce==='star'?`Égalité (${s.deuce}/${c.starAdv+1})`:'Égalité';
+  }
+  return c.type==='tennis'?`Set ${s.sets.length+1}`:'';
+}
+function renderMid(){
+  if(!cur)return;
+  const st=$('status');
+  if(Date.now()<flashUntil){st.textContent=flashTxt;st.classList.add('flash')}else{st.textContent=statusTxt();st.classList.remove('flash')}
+  const ck=$('clock'),c=cur.cfg;
+  if(!cur.start){ck.textContent=c.timeLimit?`${c.timeLimit}:00`:'';ck.classList.remove('over');return}
+  const el=Math.floor((Date.now()-cur.start)/1000);
+  if(c.timeLimit){const r=c.timeLimit*60-el;ck.textContent=r>0?fmtT(r):'Temps écoulé';ck.classList.toggle('over',r<=60)}
+  else ck.textContent=fmtT(el);
+}
+const fmtT=x=>`${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}`;
+setInterval(()=>{
+  if(!cur||!S)return;
+  if(cur.cfg.timeLimit&&cur.start&&S.winner==null&&!cur.hist.includes('T')&&Date.now()-cur.start>=cur.cfg.timeLimit*60000){
+    cur.hist.push('T');recompute();persist();render();beep([[880,.3],[660,.3],[880,.3]]);feedback(S.events,null,false);
+  }
+  if(view==='match')renderMid();
+},1000);
+function renderEnd(){
+  const b=$('endbox');
+  if(!cur||S.winner==null){b.hidden=true;return}
+  b.hidden=false;const r=resOf(cur.cfg,S);
+  let h=`<h3>${S.winner===-1?'Match nul':'Victoire '+esc(nm(S.winner))}</h3><p style="font:800 26px 'Barlow Condensed'">${esc(r.txt)}</p><div class="row">`;
+  if(cur.tref)h+=`<button class="pri" id="eVal">Valider le résultat</button>`;
+  else h+=`<button class="pri" id="eNew">Revanche</button><button id="eSet">Nouveau match</button>`;
+  h+=`<button class="ghost" id="eUndo">Annuler le dernier point</button></div>`;
+  b.innerHTML=h;
+  $('eUndo').onclick=undo;
+  if($('eNew'))$('eNew').onclick=()=>startMatch(cur.cfg);
+  if($('eSet'))$('eSet').onclick=()=>go('setup');
+  if($('eVal'))$('eVal').onclick=()=>validateTourMatch();
+}
+
+/* ---------- wake lock & fullscreen ---------- */
+let wl=null;
+async function wake(){try{if('wakeLock' in navigator&&!wl&&document.visibilityState==='visible'){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&view==='match')wake()});
+
+/* ---------- navigation ---------- */
+function go(v){
+  view=v;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  if(v==='match'){render();wake()}
+  if(v==='tour')renderTour();
+  if(v==='bt')renderBt();
+}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+$('pA').onclick=()=>point(0);$('pB').onclick=()=>point(1);$('undo').onclick=undo;$('say').onclick=fullAnnounce;
+$('t0').onclick=()=>{if(cfg.tap)point(0)};$('t1').onclick=()=>{if(cfg.tap)point(1)};
+document.addEventListener('keydown',e=>{
+  if(view!=='match'||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+  const k=e.key.toLowerCase();
+  if(k==='a'||k==='arrowleft'){point(0);e.preventDefault()}
+  else if(k==='b'||k==='arrowright'){point(1);e.preventDefault()}
+  else if(k==='backspace'||k==='z'){undo();e.preventDefault()}
+  else if(k===' '){fullAnnounce();e.preventDefault()}
+});
+
+/* ---------- setup form ---------- */
+const FF=[
+ ['type','Comptage',[['tennis','Jeux et sets (classique)'],['points','Points cumulés (américano)']]],
+ ['sets','Nombre de sets',[[1,'1 set'],[3,'Au meilleur des 3 sets'],[5,'Au meilleur des 5 sets']],'tennis'],
+ ['games','Jeux par set',[[3,'3 jeux'],[4,'4 jeux'],[5,'5 jeux'],[6,'6 jeux'],[8,'8 jeux'],[9,'9 jeux']],'tennis'],
+ ['margin2','Écart de 2 jeux pour gagner le set',[[1,'Oui'],[0,'Non (premier à N jeux)']],'tennis'],
+ ['tbPts','Tie-break à égalité de jeux (ex. 6-6)',[[7,'Tie-break en 7 points'],[10,'Tie-break en 10 points'],[0,'Pas de tie-break (écart de 2)']],'tennis'],
+ ['deuce','À 40-40',[['adv','Avantages (classique)'],['golden','Point en or (punto de oro)'],['star','Star point (FIP 2026)']],'tennis'],
+ ['starAdv','Star point : avantages avant le point décisif',[[1,'1 avantage'],[2,'2 avantages (officiel)'],[3,'3 avantages']],'star'],
+ ['final','Set décisif',[['normal','Set normal'],['super','Super tie-break']],'tennis'],
+ ['superPts','Super tie-break en',[[7,'7 points'],[10,'10 points'],[15,'15 points']],'super'],
+ ['totalPts','Points par match',[[16,'16 points'],[21,'21 points'],[24,'24 points'],[32,'32 points'],[0,'Illimité (au temps)']],'points'],
+ ['timeLimit','Durée limitée',[[0,'Pas de limite'],[10,'10 min'],[12,'12 min'],[15,'15 min'],[20,'20 min'],[25,'25 min'],[30,'30 min'],[40,'40 min'],[45,'45 min'],[60,'60 min'],[90,'90 min']]],
+ ['firstServer','Équipe au service en premier',[[0,'Équipe A'],[1,'Équipe B']]]
+];
+const PF=[
+ ['voice','Annonces vocales',[[1,'Oui'],[0,'Non']]],
+ ['callScore','Annoncer le score à chaque point',[[1,'Oui'],[0,'Non (seulement jeux et sets)']]],
+ ['sideCalls','Rappel changement de côté',[[1,'Oui'],[0,'Non']]],
+ ['beep','Bips (1 bip = A, 2 bips = B)',[[1,'Oui'],[0,'Non']]],
+ ['rate','Vitesse de la voix',[[0.85,'Lente'],[1.05,'Normale'],[1.3,'Rapide']]],
+ ['skin','Affichage',[['sun','Plein soleil (fond blanc)'],['night','Nuit (fond noir)']]],
+ ['tap','Toucher une équipe à l\'écran = point',[[1,'Oui'],[0,'Non (boutons seulement)']]]
+];
+const ACTS=[['point','Point pour son équipe'],['undo','Annuler le dernier point'],['announce','Annoncer le score'],['none','Rien']];
+function sel(id,opts,val){return `<select id="${id}">${opts.map(([v,l])=>`<option value="${esc(v)}"${String(v)===String(val)?' selected':''}>${esc(l)}</option>`).join('')}</select>`}
+const numish=v=>v!==''&&!isNaN(v)?+v:v;
+function renderSetup(){
+  $('fmtFields').innerHTML=FF.map(([k,l,o,dep])=>`<label class="f" data-dep="${dep||''}">${esc(l)}${sel('f_'+k,o,cfg[k])}</label>`).join('');
+  $('prefFields').innerHTML=PF.map(([k,l,o])=>`<label class="f">${esc(l)}${sel('q_'+k,o,cfg[k])}</label>`).join('');
+  $('mapFields').innerHTML=[[1,'Appui court'],[2,'Double appui'],[4,'Appui long']].map(([k,l])=>`<label class="f">${l}${sel('m_'+k,ACTS,cfg.map[k])}</label>`).join('');
+  $('teamFields').innerHTML=[0,1].map(i=>{const T=cfg.teams[i];return `<div class="card teamcard" style="--c:${esc(T.color)}"><div class="row"><b style="font-size:18px">Équipe ${'AB'[i]}</b><input type="color" id="tc${i}" value="${esc(T.color)}" aria-label="Couleur"></div>
+   <label class="f">Nom<input id="tn${i}" value="${esc(T.name)}" maxlength="24"></label>
+   <label class="f">Joueur 1 (sert en premier)<input id="tp${i}0" value="${esc(T.p[0])}" maxlength="24"></label>
+   <label class="f">Joueur 2<input id="tp${i}1" value="${esc(T.p[1])}" maxlength="24"></label></div>`}).join('');
+  const pr=load('presets',[]);
+  $('preset').innerHTML=`<option value="">— choisir —</option>`+PRESETS.map((p,i)=>`<option value="b${i}">${esc(p.name)}</option>`).join('')+pr.map((p,i)=>`<option value="c${i}">★ ${esc(p.name)}</option>`).join('');
+  deps();
+  $('v-setup').querySelectorAll('select,input').forEach(e=>e.addEventListener('change',readSetup));
+  $('preset').onchange=()=>{const v=$('preset').value;if(!v)return;const p=v[0]==='b'?PRESETS[+v.slice(1)]:pr[+v.slice(1)];Object.assign(cfg,p.f);save('cfg',cfg);renderSetup();$('preset').value=v;toast('Format « '+p.name+' » appliqué')};
+}
+function deps(){
+  document.querySelectorAll('#fmtFields [data-dep]').forEach(l=>{const d=l.dataset.dep;let show=true;
+    if(d==='tennis')show=cfg.type==='tennis';if(d==='points')show=cfg.type==='points';
+    if(d==='star')show=cfg.type==='tennis'&&cfg.deuce==='star';if(d==='super')show=cfg.type==='tennis'&&cfg.final==='super';
+    l.style.display=show?'':'none'});
+}
+function readSetup(e){
+  if(e&&e.target.id==='preset')return;
+  FF.forEach(([k])=>cfg[k]=numish($('f_'+k).value));
+  PF.forEach(([k])=>cfg[k]=numish($('q_'+k).value));
+  [1,2,4].forEach(k=>cfg.map[k]=$('m_'+k).value);
+  [0,1].forEach(i=>{const T=cfg.teams[i];T.color=$('tc'+i).value;T.name=$('tn'+i).value.trim()||('Équipe '+'AB'[i]);T.p=[$('tp'+i+'0').value.trim(),$('tp'+i+'1').value.trim()];
+    $('tc'+i).closest('.teamcard').style.setProperty('--c',T.color)});
+  document.documentElement.dataset.skin=cfg.skin;
+  save('cfg',cfg);deps();
+  if(cur&&!cur.tref&&cur.hist.length===0){cur.cfg=clone(fmtWithTeams(cfg));recompute();persist()}
+}
+function fmtWithTeams(c){const o={};FMT_KEYS.forEach(k=>o[k]=c[k]);o.firstServer=c.firstServer;o.teams=clone(c.teams);return o}
+$('startMatch').onclick=()=>{readSetup();const go2=()=>startMatch(fmtWithTeams(cfg));if(cur&&cur.hist.length&&S.winner==null)confirmBox('Un match est en cours. Le remplacer ?',go2);else go2()};
+$('swapTeams').onclick=()=>{cfg.teams.reverse();save('cfg',cfg);renderSetup()};
+$('savePreset').onclick=()=>{readSetup();modal(`<h3>Enregistrer ce format</h3><label class="f">Nom<input id="pName" maxlength="40" placeholder="Ex. Club du jeudi"></label><div class="row" style="margin-top:12px"><button class="pri" id="pOk">Enregistrer</button><button id="pNo">Annuler</button></div>`,()=>{$('pName').focus();$('pNo').onclick=closeModal;$('pOk').onclick=()=>{const n=$('pName').value.trim();if(!n)return;const pr=load('presets',[]);const f={};FMT_KEYS.forEach(k=>f[k]=cfg[k]);pr.push({name:n,f});save('presets',pr);closeModal();renderSetup();toast('Format enregistré')}})};
+$('delPreset').onclick=()=>{const v=$('preset').value;if(!v||v[0]!=='c'){toast('Choisis un format perso (★) à supprimer');return}const pr=load('presets',[]);pr.splice(+v.slice(1),1);save('presets',pr);renderSetup();toast('Supprimé')};
+
+/* ---------- Bluetooth ---------- */
+const NUS='6e400001-b5a3-f393-e0a9-e50e24dcca9e',TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const BT={list:[],map:load('btmap',{}),identify:null,log:[]};
+const PRESS={1:'Appui court',2:'Double appui',4:'Appui long'};
+function blog(m){const d=new Date();BT.log.unshift(`${d.toLocaleTimeString('fr-FR')}  ${m}`);BT.log.length=Math.min(BT.log.length,40);if(view==='bt')$('btLog').textContent=BT.log.join('\n')}
+function btTeam(x){const t=BT.map[x.id];return t===0||t===1?t:null}
+function btUi(){
+  $('btDots').innerHTML=[0,1].map(t=>{const x=BT.list.find(d=>btTeam(d)===t);return `<span>${'AB'[t]}<i class="${x&&x.state==='connecté'?'on':''}"></i></span>`}).join('');
+  if(view==='bt')renderBt();
+}
+function renderBt(){
+  $('btSupport').innerHTML=navigator.bluetooth?'Allume le Bluetooth et la localisation du téléphone, puis ajoute les deux boutons.':'<b style="color:var(--bad)">Le Bluetooth web n\'est pas disponible ici.</b> Ouvre l\'app dans Chrome sur Android, depuis son adresse https (pas dans une autre app ni dans un aperçu).';
+  $('btList').innerHTML=BT.list.length?BT.list.map((x,i)=>{const t=btTeam(x);return `<div class="d"><span class="dot ${x.state==='connecté'?'on':''}"></span><div><b>${t==null?'Non assigné':'Équipe '+'AB'[t]+' · '+esc(cfg.teams[t].name)}</b><div class="hint">${esc(x.name)} · ${esc(x.state)}${x.batt!=null?' · batterie '+x.batt+'%':''}</div></div><button class="ghost" data-forget="${i}">Retirer</button></div>`}).join(''):'<p class="hint">Aucun bouton connecté.</p>';
+  $('btList').querySelectorAll('[data-forget]').forEach(b=>b.onclick=()=>btForget(+b.dataset.forget));
+  $('btPrompt').innerHTML=BT.identify!=null?`<div class="card" style="font-size:22px;font-weight:800;border:3px solid var(--acc)">Appuie sur le bouton de l'équipe ${'AB'[BT.identify]} (${esc(cfg.teams[BT.identify].name)})</div>`:'';
+  $('btLog').textContent=BT.log.join('\n');
+}
+function withTimeout(p,ms){return Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('délai dépassé')),ms))])}
+function btTrack(dev){
+  let x=BT.list.find(d=>d.id===dev.id);
+  if(x){x.dev=dev;x.gone=false;return x}
+  x={dev,id:dev.id,name:dev.name||'Bouton',state:'…',tries:0,busy:false,gone:false,last:{}};
+  BT.list.push(x);
+  if(btTeam(x)==null){const used=BT.list.map(btTeam);BT.map[x.id]=used.includes(0)?(used.includes(1)?null:1):0;save('btmap',BT.map)}
+  dev.addEventListener('gattserverdisconnected',()=>{if(x.gone)return;x.state='déconnecté, reconnexion…';blog(`${x.name} déconnecté`);btUi();setTimeout(()=>btConnect(x),700)});
+  return x;
+}
+async function btConnect(x){
+  if(x.busy||x.gone)return;x.busy=true;x.state='connexion…';btUi();
+  try{
+    const srv=await withTimeout(x.dev.gatt.connect(),15000);
+    const svc=await srv.getPrimaryService(NUS);
+    const ch=await svc.getCharacteristic(TX);
+    ch.oncharacteristicvaluechanged=e=>btPress(x,e.target.value);
+    await ch.startNotifications();
+    x.state='connecté';x.tries=0;blog(`${x.name} connecté`);
+    try{const bs=await srv.getPrimaryService('battery_service');const bc=await bs.getCharacteristic('battery_level');x.batt=(await bc.readValue()).getUint8(0)}catch(e){}
+  }catch(e){
+    x.state='hors de portée, nouvel essai…';x.tries++;blog(`${x.name} : ${e.message||e}`);
+    try{x.dev.gatt.disconnect()}catch(_){}
+    if(!x.gone)setTimeout(()=>btConnect(x),Math.min(20000,1000*2**Math.min(x.tries,5)));
+  }finally{x.busy=false;btUi()}
+}
+async function btAdd(){
+  if(!navigator.bluetooth){toast('Bluetooth web indisponible : utilise Chrome Android');return}
+  try{
+    const opts=$('btAll').checked?{acceptAllDevices:true,optionalServices:[NUS,'battery_service']}:{filters:[{namePrefix:'NexBeacon'},{services:[NUS]}],optionalServices:[NUS,'battery_service']};
+    const dev=await navigator.bluetooth.requestDevice(opts);
+    const x=btTrack(dev);btUi();btConnect(x);
+    if(BT.list.length===2)setTimeout(()=>{toast('Deux boutons connectés : identifie-les');btIdentify()},1200);
+  }catch(e){if(e.name!=='NotFoundError')toast('Bluetooth : '+e.message)}
+}
+function btIdentify(){BT.identify=0;renderBt();say(`Appuie sur le bouton de l'équipe ${cfg.teams[0].name}`)}
+function btForget(i){const x=BT.list[i];x.gone=true;try{x.dev.gatt.disconnect()}catch(e){}try{x.dev.forget&&x.dev.forget()}catch(e){}delete BT.map[x.id];save('btmap',BT.map);BT.list.splice(i,1);btUi()}
+$('btAdd').onclick=btAdd;$('btIdent').onclick=btIdentify;
+$('btSwap').onclick=()=>{for(const k in BT.map)if(BT.map[k]===0||BT.map[k]===1)BT.map[k]=1-BT.map[k];save('btmap',BT.map);btUi();toast('Boutons inversés')};
+function btPress(x,dv){
+  const b=[];for(let i=0;i<dv.byteLength;i++)b.push(dv.getUint8(i));
+  const hex=b.map(v=>v.toString(16).padStart(2,'0').toUpperCase()).join('-');
+  const code=b.length>=4&&b[0]===0xF3&&b[1]===0xC2&&b[2]===0xF3?b[3]:null;
+  blog(`${x.name} [${btTeam(x)==null?'?':'AB'[btTeam(x)]}] ${hex}${code!=null?' → '+(PRESS[code]||'code '+code):''}`);
+  if(code==null)return;
+  const now=Date.now();if(x.last[code]&&now-x.last[code]<350)return;x.last[code]=now;
+  if(BT.identify!=null){
+    const t=BT.identify;
+    if(t===1&&BT.map[x.id]===0&&BT.list.length>1)return;
+    BT.map[x.id]=t;
+    if(t===0){for(const o of BT.list)if(o.id!==x.id&&BT.map[o.id]===0)BT.map[o.id]=1}
+    save('btmap',BT.map);beep(t?[[784,.12],[784,.12]]:[[1046,.13]]);
+    if(t===0&&BT.list.length>1){BT.identify=1;say(`OK. Maintenant le bouton de l'équipe ${cfg.teams[1].name}`)}
+    else{BT.identify=null;say('Boutons identifiés');toast('Boutons identifiés')}
+    btUi();return;
+  }
+  const t=btTeam(x);
+  if(view==='bt'){$('lastPress').textContent=`${t==null?'?':'Équipe '+'AB'[t]} : ${PRESS[code]||code}`;beep(t?[[784,.12],[784,.12]]:[[1046,.13]]);return}
+  const act=cfg.map[code]||'none';
+  if(act==='point'){if(t==null){toast('Bouton non assigné : va dans Boutons → Identifier');return}if(view!=='match')go('match');point(t)}
+  else if(act==='undo')undo();
+  else if(act==='announce')fullAnnounce();
+}
+async function btRestore(){
+  if(!navigator.bluetooth||!navigator.bluetooth.getDevices)return;
+  try{const ds=await navigator.bluetooth.getDevices();for(const d of ds){if(!(d.id in BT.map))continue;const x=btTrack(d);
+    if(d.watchAdvertisements){try{d.addEventListener('advertisementreceived',()=>{if(x.state!=='connecté'&&!x.busy)btConnect(x)});await d.watchAdvertisements()}catch(e){}}
+    btConnect(x)}btUi()}catch(e){}
+}
+
+/* ---------- tournament ---------- */
+let tours=load('tours',[]),tid=load('tid',null),ttab='matchs';
+const T=()=>tours.find(t=>t.id===tid)||null;
+const saveT=()=>{save('tours',tours);save('tid',tid)};
+const FORMATS={groups:'Poules puis phase finale',elim:'Élimination directe',rr:'Championnat (tous contre tous)',americano:'Américano (partenaires tournants)',mexicano:'Mexicano (selon le classement)'};
+const indiv=t=>t.format==='americano'||t.format==='mexicano';
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function rrRounds(ids){const a=ids.slice();if(a.length%2)a.push(null);const n=a.length,out=[];for(let r=0;r<n-1;r++){const ms=[];for(let i=0;i<n/2;i++){const x=a[i],y=a[n-1-i];if(x!=null&&y!=null)ms.push(r%2?[y,x]:[x,y])}out.push(ms);a.splice(1,0,a.pop())}return out}
+function seedOrder(n){let o=[1];while(o.length<n){const m=o.length*2+1;o=o.flatMap(x=>[x,m-x])}return o}
+function roundName(k,total){const left=total-k;return left===0?'Finale':left===1?'Demi-finales':left===2?'Quarts de finale':left===3?'8es de finale':'Tour '+(k+1)}
+function makeBracket(t,ids,stage){
+  let size=1;while(size<ids.length)size*=2;
+  const nR=Math.log2(size),ord=seedOrder(size);let prev=[];
+  for(let r=0;r<nR;r++){
+    const cur2=[];const cnt=size/2**(r+1);
+    for(let i=0;i<cnt;i++){
+      const m={id:uid(),stage,round:r,rname:roundName(r,nR-1),a:null,b:null,res:null};
+      if(r===0){const A=ids[ord[2*i]-1],B=ids[ord[2*i+1]-1];m.a=A?[A]:null;m.b=B?[B]:null;if(!A||!B){m.bye=true;m.res={winner:A?0:1,txt:'exempt'}}}
+      else m.from=[prev[2*i].id,prev[2*i+1].id];
+      cur2.push(m);t.matches.push(m);
+    }
+    prev=cur2;
+  }
+  resolve(t);
+}
+function winnerSide(m){if(!m.res)return null;return m.res.winner===0?m.a:m.res.winner===1?m.b:null}
+function resolve(t){
+  let changed=true;
+  while(changed){changed=false;
+    for(const m of t.matches){if(!m.from)continue;
+      const A=winnerSide(t.matches.find(x=>x.id===m.from[0])),B=winnerSide(t.matches.find(x=>x.id===m.from[1]));
+      if(JSON.stringify(A)!==JSON.stringify(m.a)||JSON.stringify(B)!==JSON.stringify(m.b)){m.a=A;m.b=B;if(m.res&&!m.bye)m.res=null;changed=true}
+    }}
+}
+function teamName(t,ids){if(!ids)return 'À déterminer';if(indiv(t))return ids.map(i=>t.players.find(p=>p.id===i)?.name||'?').join(' / ');const tm=t.teams.find(x=>x.id===ids[0]);return tm?tm.name:'?'}
+function teamPlayers(t,ids){if(!ids)return['',''];if(indiv(t))return ids.map(i=>t.players.find(p=>p.id===i)?.name||'');const tm=t.teams.find(x=>x.id===ids[0]);return tm?tm.p.slice(0,2):['','']}
+function standings(t,filter){
+  const ents=indiv(t)?t.players.map(p=>({id:p.id,name:p.name})):t.teams.filter(x=>!filter||filter.ids.includes(x.id)).map(x=>({id:x.id,name:x.name}));
+  const R=Object.fromEntries(ents.map(e=>[e.id,{...e,J:0,V:0,N:0,D:0,sf:0,sa:0,gf:0,ga:0,pts:0}]));
+  for(const m of t.matches){
+    if(!m.res||m.bye||!m.a||!m.b)continue;if(filter&&m.stage!==filter.stage)continue;if(!filter&&!indiv(t)&&m.from!==undefined)continue;
+    const r=m.res;
+    [[m.a,0],[m.b,1]].forEach(([ids,side])=>ids.forEach(id=>{const x=R[id];if(!x)return;x.J++;
+      if(r.winner===side)x.V++;else if(r.winner===-1)x.N++;else x.D++;
+      if(r.sets){r.sets.forEach(s=>{x.gf+=s[side];x.ga+=s[1-side];if(s[side]!==s[1-side])(s[side]>s[1-side]?x.sf++:x.sa++)})}
+      if(r.pts){x.gf+=r.pts[side];x.ga+=r.pts[1-side]}
+    }));
+  }
+  const rows=Object.values(R);
+  if(indiv(t))rows.sort((a,b)=>b.gf-a.gf||b.V-a.V||(b.gf-b.ga)-(a.gf-a.ga)||a.name.localeCompare(b.name));
+  else rows.sort((a,b)=>(b.V*3+b.N)-(a.V*3+a.N)||(b.sf-b.sa)-(a.sf-a.sa)||(b.gf-b.ga)-(a.gf-a.ga)||a.name.localeCompare(b.name));
+  return rows;
+}
+function americanoRounds(t,nRounds){
+  const ids=t.players.map(p=>p.id),n=ids.length,per=Math.min(t.courts,Math.floor(n/4)),play=per*4;
+  const part={},opp={},rest=Object.fromEntries(ids.map(i=>[i,0]));const k=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+  for(let r=0;r<nRounds;r++){
+    const order=shuffle(ids).sort((x,y)=>rest[x]-rest[y]);const resting=order.slice(0,n-play);resting.forEach(p=>rest[p]++);
+    const act=ids.filter(i=>!resting.includes(i));let best=null,bc=1e9;
+    for(let tr=0;tr<500;tr++){const sh=shuffle(act);let c=0;
+      for(let g=0;g<sh.length;g+=4){const[p,q,u,v]=sh.slice(g,g+4);c+=10*((part[k(p,q)]||0)+(part[k(u,v)]||0))+(opp[k(p,u)]||0)+(opp[k(p,v)]||0)+(opp[k(q,u)]||0)+(opp[k(q,v)]||0)}
+      if(c<bc){bc=c;best=sh}if(!c)break}
+    for(let g=0;g<best.length;g+=4){const[p,q,u,v]=best.slice(g,g+4);part[k(p,q)]=(part[k(p,q)]||0)+1;part[k(u,v)]=(part[k(u,v)]||0)+1;[[p,u],[p,v],[q,u],[q,v]].forEach(([a,b])=>opp[k(a,b)]=(opp[k(a,b)]||0)+1);
+      t.matches.push({id:uid(),stage:'Tour '+(r+1),round:r,a:[p,q],b:[u,v],res:null,court:g/4+1})}
+    if(resting.length)t.rests=(t.rests||[]).concat([{round:r,ids:resting}]);
+  }
+}
+function mexicanoRound(t){
+  const r=t.matches.length?Math.max(...t.matches.map(m=>m.round))+1:0;
+  const n=t.players.length,per=Math.min(t.courts,Math.floor(n/4)),play=per*4;
+  const rank=r===0?shuffle(t.players.map(p=>p.id)):standings(t).map(x=>x.id);
+  const restCount=id=>(t.rests||[]).filter(x=>x.ids.includes(id)).length;
+  const resting=rank.slice().reverse().sort((a,b)=>restCount(a)-restCount(b)).slice(0,n-play);
+  const act=rank.filter(i=>!resting.includes(i));
+  for(let g=0;g<act.length;g+=4){const[p1,p2,p3,p4]=act.slice(g,g+4);t.matches.push({id:uid(),stage:'Tour '+(r+1),round:r,a:[p1,p4],b:[p2,p3],res:null,court:g/4+1})}
+  if(resting.length)t.rests=(t.rests||[]).concat([{round:r,ids:resting}]);
+}
+function createTour(d){
+  const t={id:uid(),name:d.name||'Tournoi',format:d.format,fmt:d.fmt,teams:[],players:[],matches:[],courts:d.courts||1,rounds:d.rounds||0,groups:d.groups||1,qualify:d.qualify||2,created:Date.now()};
+  if(indiv(t)){t.players=d.lines.map(n=>({id:uid(),name:n}))}
+  else t.teams=d.lines.map(l=>{const[n,ps]=l.split(':');const p=(ps||'').split('/').map(s=>s.trim());return{id:uid(),name:n.trim(),p:[p[0]||'',p[1]||'']}});
+  const ids=t.teams.map(x=>x.id);
+  if(t.format==='rr')rrRounds(ids).forEach((ms,r)=>ms.forEach(([a,b])=>t.matches.push({id:uid(),stage:'Championnat',round:r,a:[a],b:[b],res:null})));
+  if(t.format==='elim')makeBracket(t,ids,'Tableau');
+  if(t.format==='groups'){
+    const G=Math.max(1,Math.min(t.groups,Math.floor(ids.length/2)));t.groups=G;t.groupIds=Array.from({length:G},()=>[]);
+    ids.forEach((id,i)=>{const row=Math.floor(i/G),c=i%G;t.groupIds[row%2?G-1-c:c].push(id)});
+    const all=[];t.groupIds.forEach((g,gi)=>rrRounds(g).forEach((ms,r)=>ms.forEach(([a,b])=>all.push({id:uid(),stage:'Poule '+'ABCDEFGH'[gi],round:r,gi,a:[a],b:[b],res:null}))));
+    all.sort((x,y)=>x.round-y.round||x.gi-y.gi);t.matches.push(...all);
+  }
+  if(t.format==='americano')americanoRounds(t,t.rounds);
+  if(t.format==='mexicano')mexicanoRound(t);
+  tours.unshift(t);tid=t.id;saveT();
+}
+function groupsDone(t){return t.matches.filter(m=>m.stage.startsWith('Poule')).every(m=>m.res)}
+function koStarted(t){return t.matches.some(m=>m.stage==='Phase finale')}
+function buildKO(t){
+  const per=t.groupIds.map((g,gi)=>standings(t,{ids:g,stage:'Poule '+'ABCDEFGH'[gi]}).map(r=>r.id));
+  const q=[];for(let r=0;r<t.qualify;r++){const gs=per.map((x,i)=>i);(r%2?gs.reverse():gs).forEach(gi=>{if(per[gi][r])q.push(per[gi][r])})}
+  makeBracket(t,q,'Phase finale');saveT();
+}
+function nextMatch(t){return t.matches.find(m=>!m.res&&m.a&&m.b&&!m.bye)}
+function canMexNext(t){return t.format==='mexicano'&&t.matches.every(m=>m.res)&&(Math.max(...t.matches.map(m=>m.round))+1)<t.rounds}
+function isKO(m){return !!(m.from||m.stage==='Tableau'||m.stage==='Phase finale')}
+function playTour(m){
+  const t=T();const f=clone(t.fmt);
+  f.firstServer=0;f.teams=[{name:teamName(t,m.a),color:cfg.teams[0].color,p:teamPlayers(t,m.a)},{name:teamName(t,m.b),color:cfg.teams[1].color,p:teamPlayers(t,m.b)}];
+  const doIt=()=>startMatch(f,{tid:t.id,mid:m.id});
+  if(cur&&cur.hist.length&&S.winner==null)confirmBox('Un match est en cours. Le remplacer ?',doIt);else doIt();
+}
+function storeRes(t,m,res){
+  if(res.winner===-1&&isKO(m)){modal(`<h3>Égalité</h3><p>Match à élimination : qui a gagné le point décisif ?</p><div class="row"><button class="pri" id="w0">${esc(teamName(t,m.a))}</button><button class="pri" id="w1">${esc(teamName(t,m.b))}</button></div>`,()=>{[0,1].forEach(i=>$('w'+i).onclick=()=>{closeModal();storeRes(t,m,{...res,winner:i,txt:res.txt+' (pt déc.)'})})});return false}
+  m.res=res;resolve(t);
+  if(t.format==='groups'&&groupsDone(t)&&!koStarted(t))buildKO(t);
+  if(canMexNext(t))mexicanoRound(t);
+  saveT();return true;
+}
+function validateTourMatch(){
+  const t=tours.find(x=>x.id===cur.tref.tid);if(!t){toast('Tournoi introuvable');return}
+  const m=t.matches.find(x=>x.id===cur.tref.mid);if(!m)return;
+  const res=resOf(cur.cfg,S);
+  const fin=()=>{const nx=nextMatch(t);cur=null;S=null;persist();tid=t.id;saveT();
+    if(nx){modal(`<h3>Résultat enregistré</h3><p>Match suivant :</p><p style="font:800 24px 'Barlow Condensed'">${esc(teamName(t,nx.a))}<br>contre<br>${esc(teamName(t,nx.b))}</p><p class="hint">${esc(nx.stage)}${nx.rname?' · '+esc(nx.rname):''}${nx.court?' · terrain '+nx.court:''}</p><div class="row"><button class="pri big" id="nGo">Lancer ce match</button><button id="nNo">Voir le tournoi</button></div>`,()=>{$('nGo').onclick=()=>{closeModal();playTour(nx)};$('nNo').onclick=()=>{closeModal();go('tour')}})}
+    else{toast('Résultat enregistré');go('tour')}};
+  if(res.winner===-1&&isKO(m)){storeResThen(t,m,res,fin);return}
+  storeRes(t,m,res);fin();
+}
+function storeResThen(t,m,res,fin){modal(`<h3>Égalité</h3><p>Match à élimination : qui a gagné le point décisif ?</p><div class="row"><button class="pri" id="w0">${esc(teamName(t,m.a))}</button><button class="pri" id="w1">${esc(teamName(t,m.b))}</button></div>`,()=>{[0,1].forEach(i=>$('w'+i).onclick=()=>{closeModal();storeRes(t,m,{...res,winner:i,txt:res.txt+' (pt déc.)'});fin()})})}
+function manualRes(m){
+  const t=T();const pts=t.fmt.type==='points';
+  modal(`<h3>Saisir le résultat</h3><p><b>${esc(teamName(t,m.a))}</b> contre <b>${esc(teamName(t,m.b))}</b></p>`+
+   (pts?`<div class="grid2"><label class="f">Points ${esc(teamName(t,m.a))}<input id="ra" type="number" inputmode="numeric" min="0"></label><label class="f">Points ${esc(teamName(t,m.b))}<input id="rb" type="number" inputmode="numeric" min="0"></label></div>`
+       :`<label class="f">Score par set (jeux de ${esc(teamName(t,m.a))} d'abord)<input id="rs" placeholder="6-4 3-6 10-8" inputmode="text"></label><p class="hint">Un super tie-break se saisit comme un set : 10-8.</p>`)+
+   `<div class="row" style="margin-top:12px"><button class="pri" id="rOk">Enregistrer</button>${m.res&&!m.bye?'<button id="rDel">Effacer</button>':''}<button id="rNo">Annuler</button></div>`,()=>{
+    $('rNo').onclick=closeModal;
+    if($('rDel'))$('rDel').onclick=()=>{m.res=null;resolve(t);saveT();closeModal();renderTour()};
+    $('rOk').onclick=()=>{let res;
+      if(pts){const a=+$('ra').value,b=+$('rb').value;if(isNaN(a)||isNaN(b))return;res={pts:[a,b],winner:a===b?-1:a>b?0:1,txt:a+'-'+b}}
+      else{const sets=($('rs').value.match(/\d+\s*[-/:]\s*\d+/g)||[]).map(s=>s.split(/[-/:]/).map(n=>+n));if(!sets.length){toast('Format : 6-4 6-3');return}
+        let sw=[0,0],gw=[0,0];sets.forEach(s=>{if(s[0]!==s[1])sw[s[0]>s[1]?0:1]++;gw[0]+=s[0];gw[1]+=s[1]});
+        const w=sw[0]!==sw[1]?(sw[0]>sw[1]?0:1):gw[0]!==gw[1]?(gw[0]>gw[1]?0:1):-1;
+        res={sets,winner:w,txt:sets.map(s=>s.join('-')).join(' ')}}
+      closeModal();
+      if(res.winner===-1&&isKO(m)){storeResThen(t,m,res,renderTour);return}
+      storeRes(t,m,res);renderTour()}});
+}
+function tourText(t){
+  const L=[`🎾 ${t.name} — ${FORMATS[t.format]}`,''];
+  const st=(rows,title)=>{L.push(title);rows.forEach((r,i)=>L.push(indiv(t)?`${i+1}. ${r.name} — ${r.gf} pts (${r.V}V ${r.N}N ${r.D}D)`:`${i+1}. ${r.name} — ${r.V}V ${r.N}N ${r.D}D, sets ${r.sf}-${r.sa}, jeux ${r.gf}-${r.ga}`));L.push('')};
+  if(t.format==='groups')t.groupIds.forEach((g,gi)=>st(standings(t,{ids:g,stage:'Poule '+'ABCDEFGH'[gi]}),'Poule '+'ABCDEFGH'[gi]));
+  else if(t.format!=='elim')st(standings(t),'Classement');
+  const fin=t.matches.find(m=>m.rname==='Finale'&&m.res);if(fin)L.push(`🏆 Vainqueur : ${teamName(t,winnerSide(fin))}`,'');
+  L.push('Résultats');
+  t.matches.filter(m=>m.res&&!m.bye).forEach(m=>L.push(`${m.stage}${m.rname?' '+m.rname:''} : ${teamName(t,m.a)} ${m.res.txt} ${teamName(t,m.b)}`));
+  return L.join('\n');
+}
+function stTable(t,rows){
+  if(indiv(t))return `<div class="scroll"><table><tr><th>#</th><th>Joueur</th><th>Pts</th><th>J</th><th>V</th><th>+/-</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td><b>${r.gf}</b></td><td>${r.J}</td><td>${r.V}</td><td>${r.gf-r.ga}</td></tr>`).join('')}</table></div>`;
+  return `<div class="scroll"><table><tr><th>#</th><th>Équipe</th><th>J</th><th>V</th><th>N</th><th>D</th><th>Sets</th><th>Jeux</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td>${r.J}</td><td><b>${r.V}</b></td><td>${r.N}</td><td>${r.D}</td><td>${r.sf}-${r.sa}</td><td>${r.gf-r.ga>0?'+':''}${r.gf-r.ga}</td></tr>`).join('')}</table></div>`;
+}
+function renderTour(){
+  const root=$('tourRoot'),t=T();
+  if(!t){renderTourHome(root);return}
+  const nx=nextMatch(t);
+  let h=`<div class="row" style="justify-content:space-between"><h2>${esc(t.name)}</h2><button class="ghost" id="tBack">Mes tournois</button></div><p class="hint">${esc(FORMATS[t.format])} · ${esc(fmtLabel(t.fmt))}</p>`;
+  if(nx)h+=`<div class="card"><b>Prochain match</b><p style="font:800 24px/1.15 'Barlow Condensed';margin:6px 0">${esc(teamName(t,nx.a))} <span class="hint">contre</span> ${esc(teamName(t,nx.b))}</p><p class="hint">${esc(nx.stage)}${nx.rname?' · '+esc(nx.rname):''}${nx.court?' · terrain '+nx.court:''}</p><button class="pri big" data-play="${nx.id}">Lancer sur ce téléphone</button></div>`;
+  else{const fin=t.matches.find(m=>m.rname==='Finale'&&m.res);h+=`<div class="card"><b>${fin?'Vainqueur : '+esc(teamName(t,winnerSide(fin))):'Tous les matchs sont joués.'}</b>${t.format==='groups'&&!koStarted(t)&&groupsDone(t)?'':''}</div>`}
+  h+=`<div class="row" role="tablist">${[['matchs','Matchs'],['classement','Classement'],['partage','Partager']].map(([k,l])=>`<button class="${ttab===k?'pri':'ghost'}" data-tab="${k}">${l}</button>`).join('')}</div>`;
+  if(ttab==='matchs'){
+    const stages=[...new Set(t.matches.map(m=>m.stage+(m.rname?' · '+m.rname:'')))];
+    h+=stages.map(sg=>{const ms=t.matches.filter(m=>m.stage+(m.rname?' · '+m.rname:'')===sg);
+      const rest=(t.rests||[]).find(x=>'Tour '+(x.round+1)===sg);
+      return `<h3>${esc(sg)}</h3><div class="mlist">${ms.map(m=>{const wa=m.res&&m.res.winner===0,wb=m.res&&m.res.winner===1;
+        return `<div class="m"><div><div class="who"><span class="${wa?'w':''}">${esc(teamName(t,m.a))}</span> <span class="hint">vs</span> <span class="${wb?'w':''}">${esc(teamName(t,m.b))}</span></div>${m.court&&t.courts>1?`<span class="tag">terrain ${m.court}</span>`:''}</div>
+        <div class="row" style="justify-content:end">${m.bye?'<span class="tag">exempt</span>':m.res?`<span class="res">${esc(m.res.txt)}</span><button class="ghost" data-edit="${m.id}">Modifier</button>`:(m.a&&m.b?`<button class="pri" data-play="${m.id}">Jouer</button><button class="ghost" data-edit="${m.id}">Saisir</button>`:'<span class="hint">en attente</span>')}</div></div>`}).join('')}</div>${rest?`<p class="hint">Au repos : ${esc(rest.ids.map(i=>t.players.find(p=>p.id===i)?.name).join(', '))}</p>`:''}`}).join('');
+    if(t.format==='mexicano'&&!canMexNext(t)&&t.matches.every(m=>m.res))h+=`<p class="hint">Tous les tours prévus sont joués.</p>`;
+  }
+  if(ttab==='classement'){
+    if(t.format==='groups')h+=t.groupIds.map((g,gi)=>`<h3>Poule ${'ABCDEFGH'[gi]}</h3>`+stTable(t,standings(t,{ids:g,stage:'Poule '+'ABCDEFGH'[gi]}))).join('')+`<p class="hint">Les ${t.qualify} premiers de chaque poule vont en phase finale. Victoire = 3 pts, nul = 1.</p>`;
+    else if(t.format==='elim')h+=`<p class="hint">Élimination directe : voir l'onglet Matchs.</p>`;
+    else h+=stTable(t,standings(t))+(indiv(t)?'<p class="hint">Classement aux points marqués.</p>':'<p class="hint">Victoire = 3 pts, nul = 1, puis différence de sets et de jeux.</p>');
+  }
+  if(ttab==='partage'){
+    h+=`<textarea id="tTxt" rows="14" readonly style="font:14px/1.4 ui-monospace,monospace">${esc(tourText(t))}</textarea><div class="row" style="margin-top:8px"><button class="pri" id="tShare">Partager</button><button id="tCopy">Copier</button><button class="ghost" id="tJson">Sauvegarde (fichier)</button></div>
+    <h3>Zone sensible</h3><button class="ghost" id="tDel" style="color:var(--bad);border-color:var(--bad)">Supprimer ce tournoi</button>`;
+  }
+  root.innerHTML=h;
+  $('tBack').onclick=()=>{tid=null;saveT();renderTour()};
+  root.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ttab=b.dataset.tab;renderTour()});
+  root.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>playTour(t.matches.find(m=>m.id===b.dataset.play)));
+  root.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>manualRes(t.matches.find(m=>m.id===b.dataset.edit)));
+  if($('tShare'))$('tShare').onclick=async()=>{const txt=tourText(t);try{if(navigator.share){await navigator.share({title:t.name,text:txt});return}}catch(e){if(e.name==='AbortError')return}copy(txt)};
+  if($('tCopy'))$('tCopy').onclick=()=>copy(tourText(t));
+  if($('tJson'))$('tJson').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(t,null,1)],{type:'application/json'}));a.download=t.name.replace(/[^\w-]+/g,'_')+'.json';document.body.appendChild(a);a.click();a.remove()}catch(e){copy(JSON.stringify(t))}};
+  if($('tDel'))$('tDel').onclick=()=>confirmBox('Supprimer définitivement ce tournoi ?',()=>{tours=tours.filter(x=>x.id!==t.id);tid=null;saveT();renderTour()});
+}
+async function copy(txt){try{await navigator.clipboard.writeText(txt);toast('Copié')}catch(e){toast('Copie impossible : sélectionne le texte')}}
+function fmtLabel(f){
+  if(f.type==='points')return (f.totalPts?f.totalPts+' points':'aux points')+(f.timeLimit?` · ${f.timeLimit} min`:'');
+  const d={adv:'avantages',golden:'point en or',star:'star point'}[f.deuce];
+  return `${f.sets===1?'1 set':'meilleur des '+f.sets} de ${f.games} jeux · ${d}${f.tbPts?' · TB '+f.tbPts:''}${f.final==='super'&&f.sets>1?' · super TB':''}${f.timeLimit?` · ${f.timeLimit} min`:''}`;
+}
+function renderTourHome(root){
+  let h=`<h2>Tournois</h2>`;
+  if(tours.length)h+=`<div class="mlist">${tours.map(t=>`<div class="m"><div><div class="who">${esc(t.name)}</div><span class="hint">${esc(FORMATS[t.format])} · ${t.matches.filter(m=>m.res&&!m.bye).length}/${t.matches.filter(m=>!m.bye).length} matchs</span></div><button class="pri" data-open="${t.id}">Ouvrir</button></div>`).join('')}</div>`;
+  h+=`<h3>Créer un tournoi</h3><div class="grid2">
+   <label class="f">Nom<input id="nName" value="Tournoi du ${new Date().toLocaleDateString('fr-FR')}" maxlength="40"></label>
+   <label class="f">Formule${sel('nFmt',Object.entries(FORMATS),'groups')}</label>
+   <label class="f" data-k="groups">Nombre de poules${sel('nGroups',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[6,'6'],[8,'8']],2)}</label>
+   <label class="f" data-k="groups">Qualifiés par poule${sel('nQual',[[1,'1'],[2,'2'],[3,'3'],[4,'4']],2)}</label>
+   <label class="f" data-k="indiv">Nombre de tours${sel('nRounds',[3,4,5,6,7,8,9,10,12,14].map(n=>[n,n+' tours']),7)}</label>
+   <label class="f" data-k="indiv">Terrains disponibles${sel('nCourts',[1,2,3,4,5,6].map(n=>[n,n+' terrain'+(n>1?'s':'')]),2)}</label>
+   <label class="f">Format des matchs${sel('nPreset',PRESETS.map((p,i)=>['b'+i,p.name]).concat(load('presets',[]).map((p,i)=>['c'+i,'★ '+p.name])).concat([['cur','Réglages actuels']]),'b3')}</label>
+   <label class="f">Durée max d'un match${sel('nTime',[[0,'Pas de limite'],[10,'10 min'],[12,'12 min'],[15,'15 min'],[20,'20 min'],[25,'25 min'],[30,'30 min'],[45,'45 min']],0)}</label>
+  </div>
+  <label class="f" style="margin-top:10px"><span id="nLinesL"></span><textarea id="nLines" rows="8"></textarea></label>
+  <p class="hint" id="nHint"></p>
+  <div class="row"><button class="pri big" id="nCreate">Créer et générer les matchs</button><label class="ghost" style="display:inline-flex;align-items:center;min-height:44px;border:2px solid var(--line);border-radius:10px;padding:6px 14px;font-weight:700;cursor:pointer">Importer une sauvegarde<input type="file" id="nImport" accept=".json,application/json" hidden></label></div>`;
+  root.innerHTML=h;
+  root.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{tid=b.dataset.open;ttab='matchs';saveT();renderTour()});
+  const upd=()=>{const f=$('nFmt').value,ind=f==='americano'||f==='mexicano';
+    root.querySelectorAll('[data-k=groups]').forEach(l=>l.style.display=f==='groups'?'':'none');
+    root.querySelectorAll('[data-k=indiv]').forEach(l=>l.style.display=ind?'':'none');
+    $('nLinesL').textContent=ind?'Joueurs (un par ligne, au moins 4)':'Équipes (une par ligne)';
+    $('nHint').textContent=ind?'Ex. : Romu, Julie, Karim, Léa… Les partenaires changent à chaque tour. Les matchs se jouent aux points (24 par défaut).':'Format : Nom d\'équipe : Joueur 1 / Joueur 2 (les joueurs sont facultatifs). L\'ordre sert de classement des têtes de série.';
+    if(ind&&$('nPreset').value!=='b6')$('nPreset').value='b6';
+  };
+  $('nFmt').onchange=upd;upd();
+  $('nLines').placeholder='Les Smashers : Romu / Karim\nLos Bandejas : Julie / Léa\nVibora Team\nPorte de Grille';
+  $('nCreate').onclick=()=>{
+    const lines=$('nLines').value.split('\n').map(s=>s.trim()).filter(Boolean),format=$('nFmt').value,ind=format==='americano'||format==='mexicano';
+    if(ind&&lines.length<4){toast('Il faut au moins 4 joueurs');return}
+    if(!ind&&lines.length<2){toast('Il faut au moins 2 équipes');return}
+    const pv=$('nPreset').value;let fmt;
+    if(pv==='cur'){fmt={};FMT_KEYS.forEach(k=>fmt[k]=cfg[k])}else fmt=clone((pv[0]==='b'?PRESETS[+pv.slice(1)]:load('presets',[])[+pv.slice(1)]).f);
+    fmt.timeLimit=+$('nTime').value||fmt.timeLimit||0;
+    createTour({name:$('nName').value.trim(),format,fmt,lines,groups:+$('nGroups').value,qualify:+$('nQual').value,rounds:+$('nRounds').value,courts:+$('nCourts').value});
+    ttab='matchs';renderTour();toast('Tournoi créé');
+  };
+  $('nImport').onchange=async e=>{try{const f=e.target.files[0];const t=JSON.parse(await f.text());if(!t.matches||!t.format)throw 0;t.id=uid();tours.unshift(t);tid=t.id;saveT();renderTour();toast('Tournoi importé')}catch(_){toast('Fichier non reconnu')}};
+}
+
+/* ---------- boot ---------- */
+document.documentElement.dataset.skin=cfg.skin;
+renderSetup();recompute();btUi();btRestore();
+go(cur?'match':'setup');
+if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+}
+</script>
+</body>
+</html>
